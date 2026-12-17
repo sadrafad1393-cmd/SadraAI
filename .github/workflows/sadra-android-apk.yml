@@ -1,0 +1,29 @@
+name: Build SADRA AR BATTLE Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "SADRA_AR_BATTLE/**"
+      - ".github/workflows/sadra-android-apk.yml"
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: SADRA_AR_BATTLE
+          targetPlatform: Android
+          buildsPath: build
+          buildName: SADRA_AR_BATTLE
+          androidAppBundle: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SADRA-AR-BATTLE-APK
+          path: build/**/*.apk
+          if-no-files-found: error
