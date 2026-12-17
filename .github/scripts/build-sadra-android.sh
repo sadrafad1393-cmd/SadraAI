@@ -14,6 +14,13 @@ cat SADRA_AR_BATTLE_GODOT/source.tar.gz.b64 SADRA_AR_BATTLE_GODOT/source.part3.b
 tar -xzf "$RUNNER_TEMP/sadra-source.tar.gz" -C "$PROJECT_DIR"
 test -f "$PROJECT_DIR/project.godot"
 
+# Android requires ETC2/ASTC texture import support for export.
+if ! grep -q '^rendering/textures/vram_compression/import_etc2_astc=' "$PROJECT_DIR/project.godot"; then
+  printf '\nrendering/textures/vram_compression/import_etc2_astc=true\n' >> "$PROJECT_DIR/project.godot"
+else
+  sed -i 's/^rendering\/textures\/vram_compression\/import_etc2_astc=.*/rendering\/textures\/vram_compression\/import_etc2_astc=true/' "$PROJECT_DIR/project.godot"
+fi
+
 echo "Downloading Godot $GODOT_VERSION..."
 mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION"
 curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot/godot.zip"
