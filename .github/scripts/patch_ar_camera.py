@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import re
 import sys
 
 project = Path(sys.argv[1])
@@ -9,20 +8,29 @@ preset_file = project / "export_presets.cfg"
 script_file = project / "scripts" / "ar_camera_bootstrap.gd"
 
 def upsert_setting(path: Path, section: str, key: str, value: str) -> None:
-    data = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"(?ms)^\\[" + re.escape(section) + r"\\][ \\t]*\\n(.*?)(?=^\\[|\\Z)")
-    match = pattern.search(data)
-    if match:
-        body = match.group(1)
-        setting = re.compile(r"(?m)^" + re.escape(key) + r"\\s*=.*$")
-        if setting.search(body):
-            body = setting.sub(key + "=" + value, body)
-        else:
-            body = body.rstrip() + "\\n" + key + "=" + value + "\\n"
-        data = data[:match.start(1)] + body + data[match.end(1):]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header = "[" + section + "]"
+    try:
+        start = lines.index(header)
+    except ValueError:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.extend([header, key + "=" + value])
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return
+
+    end = start + 1
+    while end < len(lines) and not (lines[end].startswith("[") and lines[end].endswith("]")):
+        end += 1
+
+    for index in range(start + 1, end):
+        if lines[index].split("=", 1)[0].strip() == key:
+            lines[index] = key + "=" + value
+            break
     else:
-        data = data.rstrip() + "\\n\\n[" + section + "]\\n" + key + "=" + value + "\\n"
-    path.write_text(data, encoding="utf-8")
+        lines.insert(end, key + "=" + value)
+
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 if not script_file.is_file():
     raise SystemExit("Camera bootstrap script was not copied into the Godot project.")
