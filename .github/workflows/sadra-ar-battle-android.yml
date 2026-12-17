@@ -1,6 +1,6 @@
 name: SADRA AR BATTLE Android APK
 
-on:
+'on':
   push:
     branches: [main]
     paths:
