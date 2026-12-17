@@ -14,12 +14,23 @@ cat SADRA_AR_BATTLE_GODOT/source.tar.gz.b64 SADRA_AR_BATTLE_GODOT/source.part3.b
 tar -xzf "$RUNNER_TEMP/sadra-source.tar.gz" -C "$PROJECT_DIR"
 test -f "$PROJECT_DIR/project.godot"
 
-# Android requires ETC2/ASTC texture import support for export.
-if ! grep -q '^rendering/textures/vram_compression/import_etc2_astc=' "$PROJECT_DIR/project.godot"; then
-  printf '\nrendering/textures/vram_compression/import_etc2_astc=true\n' >> "$PROJECT_DIR/project.godot"
-else
-  sed -i 's/^rendering\/textures\/vram_compression\/import_etc2_astc=.*/rendering\/textures\/vram_compression\/import_etc2_astc=true/' "$PROJECT_DIR/project.godot"
-fi
+# Android export requires ETC2/ASTC import support. This setting belongs inside [rendering].
+python3 - "$PROJECT_DIR/project.godot" <<'PY'
+from pathlib import Path
+import re, sys
+p = Path(sys.argv[1])
+s = p.read_text(encoding="utf-8")
+key = "textures/vram_compression/import_etc2_astc"
+line = key + "=true"
+# Remove any previous misplaced or duplicate form of this setting.
+s = re.sub(r"(?m)^\\s*(?:rendering/)?textures/vram_compression/import_etc2_astc\\s*=.*\\n?", "", s)
+if "[rendering]" in s:
+    s = s.replace("[rendering]", "[rendering]\\n" + line, 1)
+else:
+    s += "\\n[rendering]\\n" + line + "\\n"
+p.write_text(s, encoding="utf-8")
+print("Enabled rendering/" + key)
+PY
 
 echo "Downloading Godot $GODOT_VERSION..."
 mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION"
