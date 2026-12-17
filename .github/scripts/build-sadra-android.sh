@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$GITHUB_WORKSPACE/SADRA_AR_BATTLE_GODOT/build-src"
+GODOT_VERSION="4.8-stable"
+GODOT_TEMPLATES_VERSION="4.8.stable"
+
+echo "Installing Android SDK packages..."
+sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.1.0' 'cmdline-tools;latest' 'ndk;29.0.14206865' 'cmake;3.22.1'
+yes | sdkmanager --licenses
+
+echo "Restoring Godot project..."
+mkdir -p "$PROJECT_DIR"
+cat SADRA_AR_BATTLE_GODOT/source.tar.gz.b64 SADRA_AR_BATTLE_GODOT/source.part3.b64 | base64 --decode > "$RUNNER_TEMP/sadra-source.tar.gz"
+tar -xzf "$RUNNER_TEMP/sadra-source.tar.gz" -C "$PROJECT_DIR"
+test -f "$PROJECT_DIR/project.godot"
+
+echo "Downloading Godot $GODOT_VERSION..."
+mkdir -p "$RUNNER_TEMP/godot" "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION"
+curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot/godot.zip"
+unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot/bin"
+GODOT_BIN="$(find "$RUNNER_TEMP/godot/bin" -type f -name 'Godot_v4.8-stable_linux.x86_64' -print -quit)"
+test -n "$GODOT_BIN"
+chmod +x "$GODOT_BIN"
+
+echo "Downloading Android export templates..."
+curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/godot/templates.tpz"
+mkdir -p "$RUNNER_TEMP/godot/templates"
+unzip -q "$RUNNER_TEMP/godot/templates.tpz" -d "$RUNNER_TEMP/godot/templates"
+TEMPLATE_DIR="$(find "$RUNNER_TEMP/godot/templates" -type d -name templates -print -quit)"
+test -n "$TEMPLATE_DIR"
+cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/export_templates/$GODOT_TEMPLATES_VERSION/"
+
+echo "Configuring Godot Android SDK paths..."
+mkdir -p "$HOME/.config/godot"
+cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+[gd_resource type="EditorSettings" format=3]
+[resource]
+export/android/android_sdk_path = "$ANDROID_HOME"
+export/android/java_sdk_path = "$JAVA_HOME"
+EOF
+
+echo "Validating project..."
+"$GODOT_BIN" --headless --editor --path "$PROJECT_DIR" --quit
+
+echo "Exporting Android arm64 debug APK..."
+mkdir -p "$PROJECT_DIR/build"
+"$GODOT_BIN" --headless --path "$PROJECT_DIR" --export-debug 'Android' "$PROJECT_DIR/build/SADRA_AR_BATTLE-debug.apk"
+test -s "$PROJECT_DIR/build/SADRA_AR_BATTLE-debug.apk"
+echo "APK export completed."
