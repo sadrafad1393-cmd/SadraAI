@@ -14,6 +14,11 @@ cat SADRA_AR_BATTLE_GODOT/source.tar.gz.b64 SADRA_AR_BATTLE_GODOT/source.part3.b
 tar -xzf "$RUNNER_TEMP/sadra-source.tar.gz" -C "$PROJECT_DIR"
 test -f "$PROJECT_DIR/project.godot"
 
+echo "Adding Android rear-camera background mode..."
+mkdir -p "$PROJECT_DIR/scripts"
+cp .github/scripts/ar_camera_bootstrap.gd "$PROJECT_DIR/scripts/ar_camera_bootstrap.gd"
+python3 .github/scripts/patch_ar_camera.py "$PROJECT_DIR"
+
 # Android export requires ETC2/ASTC import support. Add the project setting inside [rendering].
 python3 - "$PROJECT_DIR/project.godot" <<'PY'
 from pathlib import Path
