@@ -17,6 +17,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Build Android APK
         run: bash .github/scripts/build-sadra-android.sh
       - uses: actions/upload-artifact@v4
