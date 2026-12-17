@@ -7,7 +7,6 @@ GODOT_TEMPLATES_VERSION="4.8.stable"
 
 echo "Installing Android SDK packages..."
 sdkmanager --install 'platform-tools' 'platforms;android-36' 'build-tools;36.1.0' 'cmdline-tools;latest' 'ndk;29.0.14206865' 'cmake;3.22.1'
-yes | sdkmanager --licenses
 
 echo "Restoring Godot project..."
 mkdir -p "$PROJECT_DIR"
